@@ -10,6 +10,7 @@
 - `references/visual_api_summary.md`: 即梦视频 3.0 Pro 接口和签名摘要
 - `references/prompt_patterns.md`: 提示词写法
 - `scripts/jimeng_video_task.py`: 本地调试和实际调用脚本
+- `scripts/jimeng_video_download.py`: 把 `video_url` 下载到本地电脑
 
 ## 这次接口的正确凭证是什么
 
@@ -50,6 +51,7 @@ python3 scripts/jimeng_video_task.py submit \
 - 首帧图生视频
 - 提交异步任务
 - 轮询查询任务结果
+- 下载生成完成后的 `video_url`
 - `req_json` / `aigc_meta` 配置
 
 它不再覆盖这些旧能力：
@@ -133,6 +135,46 @@ python3 scripts/jimeng_video_task.py submit \
 python3 scripts/jimeng_video_task.py get <task_id> --pretty
 ```
 
+### 6. 把 `video_url` 下载到本地
+
+直接传 URL：
+
+```bash
+python3 scripts/jimeng_video_download.py "https://example.com/generated.mp4?token=123"
+```
+
+直接传 `video_url=...` 这一整行：
+
+```bash
+python3 scripts/jimeng_video_download.py "video_url=https://example.com/generated.mp4?token=123"
+```
+
+如果你把任务输出保存成了日志文件，也可以直接喂日志：
+
+```bash
+python3 scripts/jimeng_video_task.py submit \
+  --prompt "夜晚的海边栈道，镜头缓慢推进，电影感光影" \
+  --frames 121 \
+  --aspect-ratio 16:9 \
+  --wait | tee /tmp/jimeng-task.log
+
+python3 scripts/jimeng_video_download.py /tmp/jimeng-task.log
+```
+
+默认会下载到：
+
+```bash
+~/Downloads/jimeng-2-gen-video/
+```
+
+如果你想自己指定路径：
+
+```bash
+python3 scripts/jimeng_video_download.py \
+  "video_url=https://example.com/generated.mp4?token=123" \
+  --output ~/Downloads/my-jimeng-video.mp4
+```
+
 ## 常用参数
 
 提交任务最常用的是：
@@ -148,6 +190,13 @@ python3 scripts/jimeng_video_task.py get <task_id> --pretty
 
 - `task_id`
 
+下载视频最常用的是：
+
+- `source`
+- `--output`
+- `--dir`
+- `--overwrite`
+
 ## 约束和注意事项
 
 - 请求地址固定是 `https://visual.volcengineapi.com`
@@ -159,6 +208,7 @@ python3 scripts/jimeng_video_task.py get <task_id> --pretty
 - `aspect_ratio` 只在文生视频里生效
 - `video_url` 只有 1 小时有效
 - 任务可能在 12 小时后查不到
+- 下载脚本默认把视频保存到 `~/Downloads/jimeng-2-gen-video/`
 
 ## 进一步阅读
 

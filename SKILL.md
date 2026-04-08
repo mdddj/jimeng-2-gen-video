@@ -1,6 +1,6 @@
 ---
 name: jimeng-2-gen-video
-description: 使用火山引擎视觉服务的即梦视频 3.0 Pro 提交和查询异步视频生成任务。适用于用户提到即梦视频 3.0 Pro、CVSync2AsyncSubmitTask、CVSync2AsyncGetResult、visual.volcengineapi.com、AccessKeyId、SecretAccessKey、AK/SK 签名、文生视频、首帧图生视频、AIGC 隐式标识等场景。
+description: 使用火山引擎视觉服务的即梦视频 3.0 Pro 提交和查询异步视频生成任务，并把返回的 video_url 下载到本地。适用于用户提到即梦视频 3.0 Pro、CVSync2AsyncSubmitTask、CVSync2AsyncGetResult、visual.volcengineapi.com、AccessKeyId、SecretAccessKey、AK/SK 签名、文生视频、首帧图生视频、下载 video_url、AIGC 隐式标识等场景。
 ---
 
 # Jimeng Video 3.0 Pro
@@ -28,6 +28,7 @@ description: 使用火山引擎视觉服务的即梦视频 3.0 Pro 提交和查�
 - `python3 scripts/jimeng_video_task.py submit ... --dry-run`
 - `python3 scripts/jimeng_video_task.py submit ... --wait`
 - `python3 scripts/jimeng_video_task.py get <task_id>`
+- `python3 scripts/jimeng_video_download.py "video_url=https://..."`
 
 ## Workflow
 
@@ -136,6 +137,8 @@ HMAC-SHA256 Credential={AccessKeyId}/{ShortDate}/{Region}/{Service}/request, Sig
 
 所以不要只保存 `task_id`，成功后要尽快下载结果。
 
+如果用户已经拿到了 `video_url`，或者给你贴了完整任务输出，直接用 `scripts/jimeng_video_download.py` 下载，不要让用户手动再找一次链接。
+
 ## Script Usage
 
 ### 文生视频
@@ -172,6 +175,18 @@ python3 scripts/jimeng_video_task.py submit \
 ```
 
 先用 `--dry-run` 看 JSON，再真的发请求。
+
+### 下载生成好的视频
+
+```bash
+python3 scripts/jimeng_video_download.py "video_url=https://example.com/generated.mp4?token=123"
+```
+
+也支持直接给任务日志文件：
+
+```bash
+python3 scripts/jimeng_video_download.py /tmp/jimeng-task.log
+```
 
 ## Prompting Notes
 
