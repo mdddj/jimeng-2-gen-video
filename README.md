@@ -34,6 +34,13 @@
 
 如果只是把这个 skill 安装进本地 skills 目录，`ARK_API_KEY` 不需要在安装时提供，但在真正发起视频生成请求时必须存在。
 
+脚本读取 API Key 的优先级是：
+
+1. 环境变量 `ARK_API_KEY`
+2. 命令行参数 `--api-key`
+
+也就是说，通常直接把 `ARK_API_KEY` 配在 shell 环境里就够了。
+
 ## 安装方式
 
 ### 方式一：直接作为本地 skill 安装
@@ -115,6 +122,12 @@ python3 scripts/ark_video_task.py create \
 
 ```bash
 python3 scripts/ark_video_task.py get <task_id> --pretty
+```
+
+如果你不想写入环境变量，也可以临时显式传参：
+
+```bash
+python3 scripts/ark_video_task.py get <task_id> --api-key "your_api_key" --pretty
 ```
 
 ## 常见示例
