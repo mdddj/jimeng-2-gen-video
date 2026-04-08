@@ -1,199 +1,205 @@
 ---
 name: jimeng-2-gen-video
-description: 使用火山方舟 Ark 的即梦/Seedance 2.0、Seedance 2.0 fast 视频生成能力创建和查询视频任务。适用于用户提到即梦 2.0、Seedance、视频生成 API、文生视频、图生视频、首帧/首尾帧、参考图/参考视频/参考音频、多模态参考、生成有声视频、Webhook 回调、尾帧续写、火山方舟视频任务轮询等场景。
+description: 使用火山引擎视觉服务的即梦视频 3.0 Pro 提交和查询异步视频生成任务。适用于用户提到即梦视频 3.0 Pro、CVSync2AsyncSubmitTask、CVSync2AsyncGetResult、visual.volcengineapi.com、AccessKeyId、SecretAccessKey、AK/SK 签名、文生视频、首帧图生视频、AIGC 隐式标识等场景。
 ---
 
-# Jimeng 2 Gen Video
+# Jimeng Video 3.0 Pro
 
-使用这个 skill 时，默认以官方 Ark API 为准，优先走 request body 显式参数，不要再把 `--resolution`、`--ratio` 之类的控制参数拼到提示词末尾，除非用户明确要求兼容旧写法。
+这个 skill 当前针对火山引擎视觉服务的“即梦视频 3.0 Pro”接口，不再使用 Ark/Seedance 2.0 的 `ARK_API_KEY` 模式。
 
 ## Quick Start
 
 先确认 4 件事：
 
-1. 确认用户已经开通对应模型，并能提供可用的 `ARK_API_KEY`。
-2. 确认实际要调用的模型 ID 或 Endpoint ID，不要想当然硬编码版本后缀。
-3. 确认生成模式：文生视频、首帧图生视频、首尾帧图生视频、还是 Seedance 2.0 的多模态参考生视频。
-4. 确认是否需要同步等待结果；视频生成是异步任务，常规流程都是 `POST` 创建任务，再 `GET` 轮询状态。
+1. 你拿到的是 `AccessKeyId` 和 `SecretAccessKey`，不是 `ARK_API_KEY`。
+2. 请求地址固定是 `https://visual.volcengineapi.com`。
+3. 固定 Query 参数是 `Action=CVSync2AsyncSubmitTask` / `Action=CVSync2AsyncGetResult`，`Version=2022-08-31`。
+4. 固定签名信息是 `Region=cn-north-1`、`Service=cv`。
+
+这个接口是异步任务接口：
+
+1. 先提交任务
+2. 拿到 `task_id`
+3. 再轮询查询结果
+4. 查询返回 `done` 且外层 `code=10000` 时，再读取 `data.video_url`
 
 常用脚本：
 
-- `python3 scripts/ark_video_task.py create ... --dry-run`
-- `python3 scripts/ark_video_task.py create ... --wait`
-- `python3 scripts/ark_video_task.py get <task_id>`
-
-脚本覆盖常见路径。遇到脚本未覆盖的新字段时，直接按 `references/ark_api_summary.md` 里的 JSON 结构手工构造请求。
+- `python3 scripts/jimeng_video_task.py submit ... --dry-run`
+- `python3 scripts/jimeng_video_task.py submit ... --wait`
+- `python3 scripts/jimeng_video_task.py get <task_id>`
 
 ## Workflow
 
 ### 1. 选择生成模式
 
-按下面的互斥规则选：
+当前文档只覆盖两种模式：
 
-- 只有文本：文生视频。
-- `first_frame` 1 张图：首帧图生视频。
-- `first_frame` + `last_frame` 2 张图：首尾帧图生视频。
-- `reference_image` / `reference_video` / `reference_audio`：多模态参考生视频，仅 Seedance 2.0 / 2.0 fast 支持。
-- `draft_task`：基于样片生成正式视频，仅 Seedance 1.5 pro 支持，不属于即梦 2.0 主路径。
+- 文生视频：传 `prompt`
+- 首帧图生视频：传 1 张图片 + 可选 `prompt`
 
-不要混用首尾帧模式和多模态参考模式。官方文档把它们视为不同场景。
+不要再按旧 skill 的思路去组织这些内容：
 
-### 2. 选择模型和关键参数
-
-默认优先考虑以下参数：
-
-- `resolution`
-- `ratio`
-- `duration`
-- `seed`
+- 多模态参考图 / 视频 / 音频
+- 首尾帧
+- Webhook
+- 尾帧续写
 - `generate_audio`
 - `return_last_frame`
-- `watermark`
 
-如果用户没有特别要求，优先使用这些默认决策：
+这些都不在这份新文档里。
 
-- 时长优先用 `duration`，不是 `frames`。
-- 比例优先考虑 `adaptive`、`16:9`、`9:16`。
-- 即梦 2.0/2.0 fast 需要声音时显式传 `generate_audio=true`。
-- 需要拼接连续镜头时传 `return_last_frame=true`。
+### 2. 组织请求体
 
-模型约束不要忘：
+固定字段：
 
-- Seedance 2.0 / 2.0 fast 不支持 `service_tier=flex`。
-- Seedance 2.0 / 2.0 fast 暂不支持 `frames`。
-- Seedance 2.0 / 2.0 fast 暂不支持 `camera_fixed`。
-- Seedance 2.0 / 2.0 fast 的 `duration` 支持 `[4, 15]` 或 `-1`。
-- Seedance 2.0 / 2.0 fast 的 `resolution` 只看 `480p` / `720p`。
+- `req_key = jimeng_ti2v_v30_pro`
 
-更完整的限制、输入组合和媒体规格，打开 `references/ark_api_summary.md`。
+常用业务字段：
 
-### 3. 组织 content 数组
+- `prompt`
+- `image_urls`
+- `binary_data_base64`
+- `seed`
+- `frames`
+- `aspect_ratio`
+- `req_json`
 
-常见内容类型：
+组织规则：
 
-- `text`
-- `image_url`
-- `video_url`
-- `audio_url`
-- `draft_task`
+- 文生视频：`prompt` 必填
+- 首帧图生视频：图片必填，`prompt` 可选
+- `image_urls` 和 `binary_data_base64` 二选一
+- 图片场景只支持 1 张图片
 
-常见 role：
+如果需要配置 AIGC 隐式标识，把 JSON 字符串放到 `req_json`，常见结构见 `references/visual_api_summary.md`。
 
-- `first_frame`
-- `last_frame`
-- `reference_image`
-- `reference_video`
-- `reference_audio`
+### 3. 请求签名
 
-经验规则：
+这个接口必须用火山引擎 OpenAPI Header 签名。
 
-- 只有文生视频时，`content` 里只放一个 `text`。
-- 首帧/首尾帧模式时，图片对象放在 `text` 后面即可。
-- 多参考图时，提示词里可以用 `[图1]`、`[图2]` 指代不同图片。
-- 参考音频不能单独输入，至少要配 1 个参考图或参考视频。
+至少包含这些 Header：
 
-### 4. 创建任务并轮询
+- `Content-Type: application/json`
+- `Host`
+- `X-Date`
+- `X-Content-Sha256`
+- `Authorization`
 
-创建接口：
+如果是 STS 临时凭证，再加：
 
-- `POST https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks`
+- `X-Security-Token`
 
-查询接口：
+签名串格式：
 
-- `GET https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks/{id}`
+```text
+HMAC-SHA256 Credential={AccessKeyId}/{ShortDate}/{Region}/{Service}/request, SignedHeaders={SignedHeaders}, Signature={Signature}
+```
 
-状态重点看：
+如果你不想手写签名，直接用 `scripts/jimeng_video_task.py`。
 
-- `queued`
-- `running`
-- `succeeded`
-- `failed`
+### 4. 轮询查询
+
+查询请求体核心字段：
+
+- `req_key`
+- `task_id`
+- `req_json`（可选）
+
+状态重点看 `data.status`：
+
+- `in_queue`
+- `generating`
+- `done`
+- `not_found`
 - `expired`
 
-一旦成功：
+判断顺序：
 
-- 从 `content.video_url` 下载视频。
-- 如果请求里开了 `return_last_frame=true`，再读取尾帧字段用于续写。
-- 尽快保存产物。官方文档说明任务数据和结果链接不会永久保留。
+1. 先看外层 `code`
+2. 再看 `data.status`
 
-如果用户已经有公网服务，也可以让 Ark 通过 `callback_url` 推送任务状态。
+成功条件：
+
+- `code == 10000`
+- `data.status == done`
+- `data.video_url` 存在
+
+失败时，优先回看外层 `code` 和 `message`。
+
+### 5. 保存产物
+
+两点不要忘：
+
+- 查询成功后拿到的 `video_url` 只有 1 小时有效期
+- 任务在 12 小时后可能查询不到
+
+所以不要只保存 `task_id`，成功后要尽快下载结果。
 
 ## Script Usage
 
 ### 文生视频
 
 ```bash
-python3 scripts/ark_video_task.py create \
-  --model doubao-seedance-2-0 \
-  --prompt "清晨的海边栈道，镜头缓慢前推，海风吹动路旁旗帜" \
-  --resolution 720p \
-  --ratio 16:9 \
-  --duration 5 \
-  --generate-audio true \
+export VOLC_ACCESS_KEY_ID="your_access_key_id"
+export VOLC_SECRET_ACCESS_KEY="your_secret_access_key"
+
+python3 scripts/jimeng_video_task.py submit \
+  --prompt "一名女生站在海边栈道上，镜头缓慢推进，电影感光影" \
+  --frames 121 \
+  --aspect-ratio 16:9 \
   --wait
 ```
 
-### 首尾帧图生视频
+### 首帧图生视频
 
 ```bash
-python3 scripts/ark_video_task.py create \
-  --model doubao-seedance-2-0 \
-  --prompt "女孩从回头到微笑，镜头平稳跟拍" \
-  --first-frame https://example.com/first.png \
-  --last-frame https://example.com/last.png \
-  --resolution 720p \
-  --ratio adaptive \
-  --duration 5 \
-  --return-last-frame true \
+python3 scripts/jimeng_video_task.py submit \
+  --image-url https://example.com/first-frame.png \
+  --prompt "人物缓慢抬头看向镜头，头发被风吹动" \
+  --frames 121 \
   --wait
 ```
 
-### 多模态参考生视频
+### 本地图片转 Base64 提交
 
 ```bash
-python3 scripts/ark_video_task.py create \
-  --model doubao-seedance-2-0 \
-  --prompt "[图1]中的人物走入[视频1]的街道场景，整体保持纪实摄影风格" \
-  --reference-image https://example.com/char.png \
-  --reference-video https://example.com/street.mp4 \
-  --reference-audio https://example.com/ambient.wav \
-  --resolution 720p \
-  --ratio adaptive \
-  --duration 6 \
-  --generate-audio true \
-  --wait
+python3 scripts/jimeng_video_task.py submit \
+  --image-file ./first-frame.png \
+  --prompt "人物缓慢抬头看向镜头，头发被风吹动" \
+  --frames 121 \
+  --dry-run
 ```
 
-先用 `--dry-run` 检查 JSON，再真的发请求。
+先用 `--dry-run` 看 JSON，再真的发请求。
 
 ## Prompting Notes
 
-提示词默认按这个顺序写：
+即梦视频 3.0 Pro 的提示词仍然建议先写：
 
 1. 主体
 2. 主体动作
-3. 背景或场景
+3. 场景
 4. 镜头运动
 5. 风格
-6. 声音或对白
 
-直接打开 `references/prompt_patterns.md` 获取更细的写法和示例。
-
-对有声视频：
-
-- 把对白放进引号。
-- 不要只写抽象情绪，尽量写清楚人声、环境音和镜头节奏。
+详细写法看 `references/prompt_patterns.md`。
 
 ## Safety And Limits
 
-处理即梦 2.0 请求时，主动检查这些风险：
+主动检查这些限制：
 
-- Seedance 2.0 系列不支持直接上传含真人人脸的参考图/参考视频。
-- 用户给的是大文件 Base64 时，提醒请求体上限。
-- 结果下载链接不是永久保存，不能只返回 task id 就结束。
-- 不要假设所有模型都支持所有参数；不确定时回看 `references/ark_api_summary.md`。
+- 图片场景只支持 1 张图
+- 图片输入仅支持 URL 或 Base64
+- Base64 图片仅支持 JPEG / PNG
+- 图片最大 4.7 MB
+- 图片分辨率最大 `4096 x 4096`
+- 最短边不低于 `320`
+- 长边 / 短边比例不超过 `3`
+- `frames` 只支持 `121` 或 `241`
+- `aspect_ratio` 只在文生视频里生效
 
 ## References
 
-- `references/ark_api_summary.md`: 接口、字段、模型能力、限制、常见 JSON 结构。
-- `references/prompt_patterns.md`: 提示词组织方式、参考图引用写法、有声视频提示词技巧。
+- `references/visual_api_summary.md`: 接口、鉴权、字段、状态、错误码和 JSON 结构
+- `references/prompt_patterns.md`: 文生视频和首帧图生视频提示词写法
