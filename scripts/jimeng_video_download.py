@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 
-DEFAULT_DOWNLOAD_DIR = Path.home() / "Downloads" / "jimeng-2-gen-video"
+DEFAULT_DOWNLOAD_DIR = Path.home() / ".openclaw" / "media" / "outbound"
 URL_PATTERN = re.compile(r"https?://\S+")
 
 

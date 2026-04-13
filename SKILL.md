@@ -71,12 +71,18 @@ python3 scripts/jimeng_video_task.py get <task_id>
 
 ### 下载视频
 
+视频默认保存到 `~/.openclaw/media/outbound/`，文件名格式为 `jimeng-video-{timestamp}.mp4`。
+
 ```bash
 # 直接给 video_url
 python3 scripts/jimeng_video_download.py "video_url=https://example.com/generated.mp4?token=123"
 
 # 或者给任务日志文件
 python3 scripts/jimeng_video_download.py /tmp/jimeng-task.log
+
+# 指定输出目录或文件
+python3 scripts/jimeng_video_download.py "video_url=..." --dir ~/Videos
+python3 scripts/jimeng_video_download.py "video_url=..." --output ~/Videos/my-video.mp4
 ```
 
 ## 参数限制
