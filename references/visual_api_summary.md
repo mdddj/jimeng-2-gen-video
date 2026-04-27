@@ -219,7 +219,6 @@ Signature = HexEncode(HMAC(kSigning, StringToSign))
 - 公式说明：`frames = 24 * n + 1`
 - 当前可选值：`121`、`241`
 - 对应常见时长：5 秒、10 秒
-- 补充：本仓库脚本额外允许传 `361` 作为 `15 秒`尝试值，服务端是否接受以实际接口返回为准
 
 ### Aspect Ratio
 

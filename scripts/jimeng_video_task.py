@@ -25,7 +25,7 @@ VERSION = "2022-08-31"
 SUBMIT_ACTION = "CVSync2AsyncSubmitTask"
 GET_ACTION = "CVSync2AsyncGetResult"
 DEFAULT_REQ_KEY = "jimeng_ti2v_v30_pro"
-FRAME_CHOICES = (121, 241, 361)
+FRAME_CHOICES = (121, 241)
 IN_PROGRESS = {"in_queue", "generating"}
 TERMINAL = {"done", "not_found", "expired"}
 AK_ENV_KEYS = (
@@ -460,7 +460,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--frames",
         type=int,
         choices=FRAME_CHOICES,
-        help="Total frame count. Common durations: 121=5s, 241=10s, 361=15s.",
+        help="Total frame count. Common durations: 121=5s, 241=10s.",
     )
     submit.add_argument(
         "--aspect-ratio",
