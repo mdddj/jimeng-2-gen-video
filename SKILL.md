@@ -44,6 +44,18 @@ python3 scripts/jimeng_video_task.py submit \
   --wait
 ```
 
+如果你要尝试 `15 秒`，传 `--frames 361`：
+
+```bash
+python3 scripts/jimeng_video_task.py submit \
+  --prompt "一名女生站在海边栈道上，镜头缓慢推进，电影感光影" \
+  --frames 361 \
+  --aspect-ratio 16:9 \
+  --wait
+```
+
+说明：本地脚本已允许 `361`，是否对你的账号和当前接口开放，以服务端实际返回为准。
+
 ### 首帧图生视频
 
 图片必填（URL 或本地文件），`prompt` 可选：
@@ -87,7 +99,9 @@ python3 scripts/jimeng_video_download.py "video_url=..." --output ~/Videos/my-vi
 
 ## 参数限制
 
-- `frames`：只支持 `121` 或 `241`
+- `frames`：可传 `121`、`241`、`361`
+- 常见换算：`121=5 秒`、`241=10 秒`、`361=15 秒`
+- `361` 是本地脚本放开的 15 秒尝试值，服务端是否接受以实际接口返回为准
 - `aspect_ratio`：只在文生视频里生效
 - 图片：只支持 1 张，URL 或 Base64 二选一
 - Base64 图片：仅支持 JPEG / PNG，最大 4.7 MB

@@ -28,12 +28,6 @@ export VOLC_ACCESS_KEY_ID="your_access_key_id"
 export VOLC_SECRET_ACCESS_KEY="your_secret_access_key"
 ```
 
-如果你使用 STS 临时凭证，还可以额外配置：
-
-```bash
-export VOLC_SESSION_TOKEN="your_session_token"
-```
-
 也可以临时通过命令行传参：
 
 ```bash
@@ -108,6 +102,18 @@ python3 scripts/jimeng_video_task.py submit \
   --aspect-ratio 16:9 \
   --wait
 ```
+
+如果你要尝试生成 `15 秒`，传 `--frames 361`：
+
+```bash
+python3 scripts/jimeng_video_task.py submit \
+  --prompt "夜晚的海边栈道，镜头缓慢推进，电影感光影" \
+  --frames 361 \
+  --aspect-ratio 16:9 \
+  --wait
+```
+
+说明：本地脚本已允许 `361`，是否对你的账号和当前接口开放，以服务端实际返回为准。
 
 ### 3. 首帧图生视频
 
@@ -204,7 +210,9 @@ python3 scripts/jimeng_video_download.py \
 - 签名固定 `Region=cn-north-1`、`Service=cv`
 - `req_key` 固定是 `jimeng_ti2v_v30_pro`
 - 图片场景只支持 1 张图片
-- `frames` 只支持 `121` 或 `241`
+- `frames` 可传 `121`、`241`、`361`
+- 常见换算：`121=5 秒`、`241=10 秒`、`361=15 秒`
+- `361` 是本地脚本放开的 15 秒尝试值，服务端是否接受以实际接口返回为准
 - `aspect_ratio` 只在文生视频里生效
 - `video_url` 只有 1 小时有效
 - 任务可能在 12 小时后查不到

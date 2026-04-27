@@ -25,6 +25,7 @@ VERSION = "2022-08-31"
 SUBMIT_ACTION = "CVSync2AsyncSubmitTask"
 GET_ACTION = "CVSync2AsyncGetResult"
 DEFAULT_REQ_KEY = "jimeng_ti2v_v30_pro"
+FRAME_CHOICES = (121, 241, 361)
 IN_PROGRESS = {"in_queue", "generating"}
 TERMINAL = {"done", "not_found", "expired"}
 AK_ENV_KEYS = (
@@ -455,7 +456,12 @@ def build_parser() -> argparse.ArgumentParser:
     submit.add_argument("--image-url", help="Single image URL for first-frame image-to-video.")
     submit.add_argument("--image-file", help="Local image file to be base64-encoded.")
     submit.add_argument("--seed", type=int, help="Random seed. Docs default to -1.")
-    submit.add_argument("--frames", type=int, choices=[121, 241], help="Total frame count.")
+    submit.add_argument(
+        "--frames",
+        type=int,
+        choices=FRAME_CHOICES,
+        help="Total frame count. Common durations: 121=5s, 241=10s, 361=15s.",
+    )
     submit.add_argument(
         "--aspect-ratio",
         choices=["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"],

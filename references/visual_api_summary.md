@@ -41,21 +41,15 @@
 - `AccessKeyId`
 - `SecretAccessKey`
 
-如果使用 STS 临时凭证，再额外使用：
-
-- `SessionToken`
-
 脚本默认支持这些环境变量：
 
 - `VOLC_ACCESS_KEY_ID`
 - `VOLC_SECRET_ACCESS_KEY`
-- `VOLC_SESSION_TOKEN`
 
 也兼容：
 
 - `ACCESS_KEY_ID`
 - `SECRET_ACCESS_KEY`
-- `SESSION_TOKEN`
 
 ## 3. Required Signature Headers
 
@@ -66,10 +60,6 @@
 - `X-Date: YYYYMMDDTHHMMSSZ`
 - `X-Content-Sha256: <payload sha256 hex>`
 - `Authorization: HMAC-SHA256 Credential=...`
-
-使用 STS 时额外加：
-
-- `X-Security-Token`
 
 Authorization 格式：
 
@@ -229,6 +219,7 @@ Signature = HexEncode(HMAC(kSigning, StringToSign))
 - 公式说明：`frames = 24 * n + 1`
 - 当前可选值：`121`、`241`
 - 对应常见时长：5 秒、10 秒
+- 补充：本仓库脚本额外允许传 `361` 作为 `15 秒`尝试值，服务端是否接受以实际接口返回为准
 
 ### Aspect Ratio
 
